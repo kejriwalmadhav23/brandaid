@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genesis BrandAid 2026 — Live Leaderboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0c1220;
+    --card: #111827;
+    --border: #1e2d45;
+    --gold: #f5c842;
+    --silver: #b0bec5;
+    --bronze: #cd7f32;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #a259ff;
+    --green: #00ff87;
+    --text: #e8f0fe;
+    --muted: #6b7a99;
+    --glow: 0 0 30px rgba(0,229,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,229,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(162,89,255,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,77,109,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── SETUP SCREEN ─── */
+  #setup-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(5,8,16,0.97);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+  }
+
+  .setup-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 48px 40px;
+    max-width: 560px;
+    width: 90%;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+    text-align: center;
+  }
+
+  .setup-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+
+  .setup-sub {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .setup-label {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .setup-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .setup-input:focus { border-color: var(--accent); }
+
+  .setup-hint {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: left;
+    margin-bottom: 28px;
+    line-height: 1.7;
+    background: rgba(0,229,255,0.04);
+    border: 1px solid rgba(0,229,255,0.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .setup-hint code {
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    background: rgba(0,229,255,0.08);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .btn-launch {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--bg);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-bottom: 12px;
+  }
+
+  .btn-launch:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,229,255,0.3); }
+
+  .btn-demo {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    width: 100%;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-demo:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* ─── HEADER ─── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 20px 24px 0;
+  }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    letter-spacing: 5px;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,77,109,0.12);
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse-dot 1.5s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .refresh-btn {
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 10px;
+    padding: 8px 16px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+  }
+
+  .refresh-btn:hover { background: rgba(0,229,255,0.15); }
+
+  .config-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .config-btn:hover { color: var(--text); }
+
+  #countdown {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 8px 12px;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  /* ─── MAIN ─── */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  /* ─── STATS ROW ─── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+    opacity: 0.7;
+  }
+
+  .stat-card:hover { transform: translateY(-3px); }
+
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px;
+    letter-spacing: 2px;
+    color: var(--accent-color, var(--accent));
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ─── PODIUM ─── */
+  .podium-section {
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  .podium {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px 0 0;
+  }
+
+  .podium-card {
+    flex: 1;
+    max-width: 220px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 24px 16px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s;
+    cursor: default;
+  }
+
+  .podium-card:hover { transform: translateY(-6px); }
+
+  .podium-card.first {
+    padding-top: 36px;
+    border-color: rgba(245,200,66,0.4);
+    box-shadow: 0 0 40px rgba(245,200,66,0.08);
+    min-height: 220px;
+  }
+
+  .podium-card.second { min-height: 180px; }
+  .podium-card.third { min-height: 155px; }
+
+  .podium-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .podium-card.first::before { background: linear-gradient(90deg, var(--gold), #ffe082); }
+  .podium-card.second::before { background: linear-gradient(90deg, var(--silver), #eceff1); }
+  .podium-card.third::before { background: linear-gradient(90deg, var(--bronze), #e8a87c); }
+
+  .podium-crown {
+    position: absolute;
+    top: -2px; left: 50%; transform: translateX(-50%);
+    font-size: 24px;
+  }
+
+  .podium-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    line-height: 1;
+    opacity: 0.15;
+    position: absolute;
+    bottom: 10px; right: 14px;
+  }
+
+  .podium-medal { font-size: 28px; margin-bottom: 10px; }
+
+  .podium-team {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .podium-card.first .podium-team { color: var(--gold); }
+  .podium-card.second .podium-team { color: var(--silver); }
+  .podium-card.third .podium-team { color: var(--bronze); }
+
+  .podium-score {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .podium-pts { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ─── LAYOUT ─── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── LEADERBOARD TABLE ─── */
+  .lb-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .lb-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .lb-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; }
+
+  .last-updated {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .lb-table { width: 100%; border-collapse: collapse; }
+
+  .lb-table thead th {
+    padding: 12px 16px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .lb-table thead th:first-child { width: 56px; text-align: center; }
+
+  .lb-row {
+    transition: background 0.2s;
+    cursor: default;
+    animation: rowIn 0.4s ease both;
+  }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .lb-row:hover { background: rgba(255,255,255,0.03); }
+  .lb-row.top1 { background: rgba(245,200,66,0.04); }
+  .lb-row.top2 { background: rgba(176,190,197,0.03); }
+  .lb-row.top3 { background: rgba(205,127,50,0.03); }
+
+  .lb-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    font-size: 14px;
+  }
+
+  .rank-cell {
+    text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+  }
+
+  .rank-1 { color: var(--gold); }
+  .rank-2 { color: var(--silver); }
+  .rank-3 { color: var(--bronze); }
+  .rank-other { color: var(--muted); }
+
+  .team-cell { font-weight: 600; font-size: 15px; }
+
+  .score-cell {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .score-bar {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 3px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+
+  .score-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .movement {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .move-up { background: rgba(0,255,135,0.12); color: var(--green); }
+  .move-down { background: rgba(255,77,109,0.12); color: var(--accent2); }
+  .move-same { background: rgba(255,255,255,0.05); color: var(--muted); }
+
+  .event-mini {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .event-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.06);
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.07);
+    white-space: nowrap;
+  }
+
+  .event-chip.has-score {
+    background: rgba(0,229,255,0.07);
+    color: var(--accent);
+    border-color: rgba(0,229,255,0.15);
+  }
+
+  /* ─── RIGHT SIDEBAR ─── */
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+  .side-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .side-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+
+  .side-body { padding: 16px 20px; }
+
+  /* Chart */
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* Performers */
+  .performer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .performer:last-child { border-bottom: none; }
+
+  .perf-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .perf-info { flex: 1; min-width: 0; }
+
+  .perf-name {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .perf-event {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .perf-score {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* Event Radar */
+  .radar-wrap { position: relative; height: 240px; }
+
+  /* ─── TICKER ─── */
+  .ticker-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(12,18,32,0.95);
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+    overflow: hidden;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+
+  .ticker-inner {
+    display: flex;
+    animation: tickerScroll 40s linear infinite;
+    white-space: nowrap;
+    gap: 60px;
+  }
+
+  @keyframes tickerScroll {
+    from { transform: translateX(100vw); }
+    to { transform: translateX(-100%); }
+  }
+
+  .ticker-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ticker-item .t-team { color: var(--text); font-weight: 700; }
+  .ticker-item .t-score { color: var(--accent); }
+  .ticker-item .t-sep { color: var(--border); }
+
+  /* ─── LOADING ─── */
+  #loading {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5,8,16,0.8);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .loader-ring {
+    width: 60px; height: 60px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed;
+    top: 20px; right: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 2000;
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    max-width: 280px;
+  }
+
+  #toast.show { transform: translateX(0); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .lb-table .event-col { display: none; }
+    .podium { gap: 6px; }
+    .podium-card { padding: 16px 8px 14px; }
+  }
+
+  .no-data {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .no-data .no-icon { font-size: 48px; margin-bottom: 12px; }
+  .no-data p { font-size: 14px; line-height: 1.7; }
+
+  /* Stagger animation delays for rows */
+  .lb-row:nth-child(1) { animation-delay: 0.05s }
+  .lb-row:nth-child(2) { animation-delay: 0.10s }
+  .lb-row:nth-child(3) { animation-delay: 0.15s }
+  .lb-row:nth-child(4) { animation-delay: 0.20s }
+  .lb-row:nth-child(5) { animation-delay: 0.25s }
+  .lb-row:nth-child(6) { animation-delay: 0.30s }
+  .lb-row:nth-child(7) { animation-delay: 0.35s }
+  .lb-row:nth-child(8) { animation-delay: 0.40s }
+  .lb-row:nth-child(9) { animation-delay: 0.45s }
+  .lb-row:nth-child(10) { animation-delay: 0.50s }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<!-- Setup Screen -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <div class="setup-logo">GENESIS BRANDAID</div>
+    <div class="setup-sub">Live Leaderboard · 2026</div>
+
+    <div class="setup-label">Google Apps Script Web App URL</div>
+    <input class="setup-input" id="sheet-url" type="text"
+      placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec" />
+
+    <div class="setup-hint">
+      📋 <strong>How to get your URL:</strong><br>
+      In Google Sheets → <code>Extensions</code> → <code>Apps Script</code><br>
+      Paste this in Code.gs, then Deploy → Web App:<br><br>
+      <code>function doGet(){</code><br>
+      <code>&nbsp; var ss = SpreadsheetApp.getActiveSpreadsheet();</code><br>
+      <code>&nbsp; var sheet = ss.getActiveSheet();</code><br>
+      <code>&nbsp; var data = sheet.getDataRange().getValues();</code><br>
+      <code>&nbsp; return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);</code><br>
+      <code>}</code><br><br>
+      Set <code>Execute as: Me</code> &amp; <code>Access: Anyone</code>
+    </div>
+
+    <button class="btn-launch" onclick="launchWithURL()">🚀 LAUNCH LIVE LEADERBOARD</button>
+    <button class="btn-demo" onclick="launchDemo()">👁 Use Demo Data (no URL needed)</button>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loading"><div class="loader-ring"></div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Header -->
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-title">GENESIS BRANDAID 2026</div>
+      <div class="brand-sub">Live Competition Leaderboard</div>
+    </div>
+    <div class="header-controls">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <span id="countdown">—</span>
+      <button class="refresh-btn" onclick="fetchData()">⟳ Refresh</button>
+      <button class="config-btn" onclick="document.getElementById('setup-screen').style.display='flex'">⚙ Config</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Stats Row -->
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card" style="--accent-color: var(--accent)">
+      <div class="stat-val" id="stat-teams">—</div>
+      <div class="stat-label">Teams</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--gold)">
+      <div class="stat-val" id="stat-events">—</div>
+      <div class="stat-label">Events</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--green)">
+      <div class="stat-val" id="stat-leader">—</div>
+      <div class="stat-label">Current Leader</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--accent3)">
+      <div class="stat-val" id="stat-top-score">—</div>
+      <div class="stat-label">Top Score</div>
+    </div>
+  </div>
+
+  <!-- Podium -->
+  <div class="podium-section">
+    <div class="section-title">🏆 Top 3 Podium</div>
+    <div class="podium" id="podium"></div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- Leaderboard Table -->
+    <div class="lb-card">
+      <div class="lb-header">
+        <div class="lb-title">Full Standings</div>
+        <div class="last-updated" id="last-updated">Not yet loaded</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Team</th>
+              <th>Score</th>
+              <th>Progress</th>
+              <th class="event-col">Events</th>
+              <th>Δ Move</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body">
+            <tr><td colspan="6"><div class="no-data"><div class="no-icon">📊</div><p>Launch the leaderboard to view live scores</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Bar Chart -->
+      <div class="side-card">
+        <div class="side-header">Score Chart</div>
+        <div class="side-body">
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Top Performers -->
+      <div class="side-card">
+        <div class="side-header">Top Performers by Event</div>
+        <div class="side-body" id="performers"></div>
+      </div>
+
+      <!-- Radar -->
+      <div class="side-card">
+        <div class="side-header">Event Distribution</div>
+        <div class="side-body">
+          <div class="radar-wrap"><canvas id="radarChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Ticker -->
+<div class="ticker-bar">
+  <div class="ticker-inner" id="ticker"></div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let state = {
+  url: '',
+  data: [],
+  prevRanks: {},
+  barChart: null,
+  radarChart: null,
+  refreshInterval: null,
+  refreshSecs: 45,
+  countdownTimer: null,
+  remaining: 45
+};
+
+const TEAM_COLORS = [
+  '#00e5ff','#a259ff','#ff4d6d','#f5c842','#00ff87',
+  '#ff9100','#40c4ff','#ea80fc','#69ff47','#ff6d00'
+];
+
+const DEMO_DATA = [
+  ['Team','Com 1','Com 2','Com 3','Com 4','Com 5','Com 6','Com 7'],
+  ['BBA', 9, 7, 8, 6, 10, 5, 8],
+  ['BCOM', 6, 8, 7, 9, 5, 7, 6],
+  ['BCA', 7, 9, 10, 5, 7, 8, 9],
+  ['MBA', 10, 6, 9, 8, 8, 10, 7],
+  ['BTech', 8, 10, 5, 7, 6, 9, 10],
+];
+
+// ─── LAUNCH ──────────────────────────────────────────────────────────────────
+function launchWithURL() {
+  const url = document.getElementById('sheet-url').value.trim();
+  if (!url) { showToast('⚠️ Please enter a valid Apps Script URL', 'error'); return; }
+  state.url = url;
+  hidSetup();
+  fetchData();
+  startAutoRefresh();
+}
+
+function launchDemo() {
+  state.url = '';
+  state.data = DEMO_DATA;
+  hidSetup();
+  renderAll(DEMO_DATA);
+  startAutoRefresh();
+}
+
+function hidSetup() {
+  document.getElementById('setup-screen').style.display = 'none';
+}
+
+// ─── FETCH ────────────────────────────────────────────────────────────────────
+async function fetchData() {
+  if (!state.url) {
+    if (state.data.length) renderAll(state.data);
+    return;
+  }
+  showLoading(true);
+  try {
+    const res = await fetch(state.url + (state.url.includes('?') ? '&' : '?') + 'cb=' + Date.now(), {
+      method: 'GET', mode: 'cors'
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw = await res.json();
+    state.data = raw;
+    renderAll(raw);
+    showToast('✅ Data refreshed');
+  } catch(e) {
+    console.warn('Fetch failed, using demo data:', e);
+    if (!state.data.length) state.data = DEMO_DATA;
+    renderAll(state.data);
+    showToast('⚠️ Using demo data (CORS or URL issue)', 'warn');
+  } finally {
+    showLoading(false);
+  }
+}
+
+// ─── PARSE ────────────────────────────────────────────────────────────────────
+function parseData(raw) {
+  if (!raw || raw.length < 2) return { headers: [], teams: [] };
+  const headers = raw[0].slice(1); // event names
+  const teams = raw.slice(1).map(row => {
+    const name = row[0];
+    const scores = row.slice(1).map(v => (v === null || v === '' || isNaN(+v)) ? null : +v);
+    const total = scores.reduce((s, v) => s + (v || 0), 0);
+    return { name, scores, total };
+  });
+  teams.sort((a, b) => b.total - a.total);
+  return { headers, teams };
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll(raw) {
+  const { headers, teams } = parseData(raw);
+  if (!teams.length) return;
+
+  const maxTotal = teams[0].total || 1;
+
+  // Update prev ranks
+  const newRanks = {};
+  teams.forEach((t, i) => { newRanks[t.name] = i + 1; });
+
+  updateStats(teams, headers);
+  renderPodium(teams);
+  renderTable(teams, headers, maxTotal, newRanks);
+  renderCharts(teams, headers, maxTotal);
+  renderPerformers(teams, headers);
+  renderTicker(teams);
+
+  state.prevRanks = newRanks;
+
+  document.getElementById('last-updated').textContent =
+    'Updated ' + new Date().toLocaleTimeString();
+}
+
+// ─── STATS ───────────────────────────────────────────────────────────────────
+function updateStats(teams, headers) {
+  document.getElementById('stat-teams').textContent = teams.length;
+  document.getElementById('stat-events').textContent = headers.length;
+  document.getElementById('stat-leader').textContent = teams[0]?.name || '—';
+  document.getElementById('stat-top-score').textContent = teams[0]?.total || '—';
+}
+
+// ─── PODIUM ──────────────────────────────────────────────────────────────────
+function renderPodium(teams) {
+  const top3 = teams.slice(0, 3);
+  // Reorder: 2nd, 1st, 3rd
+  const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const classMap = { 0: 'second', 1: 'first', 2: 'third' };
+  const medals = { 0: '🥈', 1: '🥇', 2: '🥉' };
+  const realRank = { 0: 2, 1: 1, 2: 3 };
+
+  document.getElementById('podium').innerHTML = order.map((t, i) => `
+    <div class="podium-card ${classMap[i]}">
+      ${i === 1 ? '<div class="podium-crown">👑</div>' : ''}
+      <div class="podium-medal">${medals[i]}</div>
+      <div class="podium-team">${t.name}</div>
+      <div class="podium-score">${t.total}</div>
+      <div class="podium-pts">Total Points</div>
+      <div class="podium-rank">${realRank[i]}</div>
+    </div>
+  `).join('');
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function renderTable(teams, headers, maxTotal, newRanks) {
+  const tbody = document.getElementById('lb-body');
+  tbody.innerHTML = teams.map((t, i) => {
+    const rank = i + 1;
+    const prevRank = state.prevRanks[t.name];
+    const color = TEAM_COLORS[i % TEAM_COLORS.length];
+    const pct = Math.round((t.total / maxTotal) * 100);
+
+    let moveHTML = '';
+    if (prevRank == null) {
+      moveHTML = '<span class="movement move-same">NEW</span>';
+    } else {
+      const diff = prevRank - rank;
+      if (diff > 0) moveHTML = `<span class="movement move-up">▲ ${diff}</span>`;
+      else if (diff < 0) moveHTML = `<span class="movement move-down">▼ ${Math.abs(diff)}</span>`;
+      else moveHTML = `<span class="movement move-same">— 0</span>`;
+    }
+
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
+    const rowClass = rank <= 3 ? `top${rank}` : '';
+
+    const eventChips = headers.map((h, j) =>
+      `<span class="event-chip ${t.scores[j] != null ? 'has-score' : ''}">${h}: ${t.scores[j] ?? '—'}</span>`
+    ).join('');
+
+    return `
+      <tr class="lb-row ${rowClass}">
+        <td class="rank-cell ${rankClass}">${rank}</td>
+        <td class="team-cell" style="color:${color}">${t.name}</td>
+        <td class="score-cell" style="color:${color}">${t.total}</td>
+        <td>
+          <div class="score-bar-wrap">
+            <div class="score-bar">
+              <div class="score-fill" style="width:${pct}%;background:${color}"></div>
+            </div>
+            <span style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace">${pct}%</span>
+          </div>
+        </td>
+        <td class="event-col"><div class="event-mini">${eventChips}</div></td>
+        <td>${moveHTML}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ─── CHARTS ──────────────────────────────────────────────────────────────────
+function renderCharts(teams, headers, maxTotal) {
+  // Bar Chart
+  if (state.barChart) state.barChart.destroy();
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  state.barChart = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: teams.map(t => t.name),
+      datasets: [{
+        data: teams.map(t => t.total),
+        backgroundColor: teams.map((_, i) => TEAM_COLORS[i % TEAM_COLORS.length] + 'cc'),
+        borderColor: teams.map((_, i) => TEAM_COLORS[i % TEAM_COLORS.length]),
+        borderWidth: 2,
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#6b7a99', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#6b7a99', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  // Radar Chart (avg scores per event across all teams)
+  if (state.radarChart) state.radarChart.destroy();
+  if (headers.length < 3) return;
+  const radCtx = document.getElementById('radarChart').getContext('2d');
+  const avgScores = headers.map((_, j) => {
+    const vals = teams.map(t => t.scores[j] || 0);
+    return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+  });
+  state.radarChart = new Chart(radCtx, {
+    type: 'radar',
+    data: {
+      labels: headers,
+      datasets: [{
+        data: avgScores,
+        backgroundColor: 'rgba(0,229,255,0.1)',
+        borderColor: '#00e5ff',
+        borderWidth: 2,
+        pointBackgroundColor: '#00e5ff',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        r: {
+          ticks: { color: '#6b7a99', font: { size: 9 }, backdropColor: 'transparent' },
+          grid: { color: 'rgba(255,255,255,0.08)' },
+          pointLabels: { color: '#6b7a99', font: { size: 10 } },
+          angleLines: { color: 'rgba(255,255,255,0.06)' }
+        }
+      }
+    }
+  });
+}
+
+// ─── PERFORMERS ───────────────────────────────────────────────────────────────
+function renderPerformers(teams, headers) {
+  const performers = headers.map((h, j) => {
+    let best = null, bestScore = -1;
+    teams.forEach(t => {
+      if ((t.scores[j] || 0) > bestScore) {
+        bestScore = t.scores[j] || 0;
+        best = t;
+      }
+    });
+    return { event: h, team: best?.name || '—', score: bestScore };
+  }).sort((a, b) => b.score - a.score).slice(0, 5);
+
+  document.getElementById('performers').innerHTML = performers.map((p, i) => {
+    const color = TEAM_COLORS[i % TEAM_COLORS.length];
+    return `
+      <div class="performer">
+        <div class="perf-avatar" style="background:${color}22;color:${color}">${p.team.slice(0,2)}</div>
+        <div class="perf-info">
+          <div class="perf-name" style="color:${color}">${p.team}</div>
+          <div class="perf-event">${p.event}</div>
+        </div>
+        <div class="perf-score" style="color:${color}">${p.score}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ─── TICKER ──────────────────────────────────────────────────────────────────
+function renderTicker(teams) {
+  const items = teams.map((t, i) =>
+    `<span class="ticker-item">
+      <span class="t-sep">|</span>
+      <span>#${i+1}</span>
+      <span class="t-team" style="color:${TEAM_COLORS[i % TEAM_COLORS.length]}">${t.name}</span>
+      <span class="t-score">${t.total} pts</span>
+    </span>`
+  ).join('');
+  document.getElementById('ticker').innerHTML = items + items; // duplicate for seamless loop
+}
+
+// ─── AUTO REFRESH ─────────────────────────────────────────────────────────────
+function startAutoRefresh() {
+  if (state.refreshInterval) clearInterval(state.refreshInterval);
+  if (state.countdownTimer) clearInterval(state.countdownTimer);
+
+  state.remaining = state.refreshSecs;
+  updateCountdown();
+
+  state.countdownTimer = setInterval(() => {
+    state.remaining--;
+    updateCountdown();
+    if (state.remaining <= 0) {
+      state.remaining = state.refreshSecs;
+      fetchData();
+    }
+  }, 1000);
+}
+
+function updateCountdown() {
+  document.getElementById('countdown').textContent = `↻ ${state.remaining}s`;
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function showLoading(v) {
+  document.getElementById('loading').style.display = v ? 'flex' : 'none';
+}
+
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderLeftColor = type === 'error' ? 'var(--accent2)' : type === 'warn' ? 'var(--gold)' : 'var(--green)';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
